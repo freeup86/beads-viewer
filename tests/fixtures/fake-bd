@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Echoes canned responses so bd.js can be tested without a real database.
+# FAKE_BD_MODE selects the behaviour.
+case "${FAKE_BD_MODE:-ok}" in
+  ok)
+    echo "args:$*"
+    ;;
+  big)
+    # 2MB of output, over Node's 1MB default execFile maxBuffer
+    head -c 2097152 /dev/zero | tr '\0' 'x'
+    ;;
+  fail)
+    echo '{"error":"no_beads_directory","hint":"run bd init","message":"No active beads workspace found."}'
+    echo "stderr line" >&2
+    exit 1
+    ;;
+esac

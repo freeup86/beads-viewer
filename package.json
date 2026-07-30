@@ -1,0 +1,13 @@
+{
+  "name": "beads-viewer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read-only web viewer for beads issue databases, launchable from any project directory",
+  "bin": { "bdv": "./bin/bdv" },
+  "scripts": {
+    "test": "node --test tests/",
+    "test:integration": "BDV_INTEGRATION=1 node --test tests/integration/"
+  },
+  "engines": { "node": ">=20" }
+}

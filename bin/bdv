@@ -1,0 +1,93 @@
+#!/usr/bin/env node
+import { spawn } from 'node:child_process';
+import { parseArgs } from '../server/lib/args.js';
+import { resolveProject } from '../server/lib/resolve.js';
+import { runBd } from '../server/lib/bd.js';
+import { buildSnapshot } from '../server/lib/snapshot.js';
+import { createServer } from '../server/server.js';
+import { findFreePort } from '../server/lib/net.js';
+
+const USAGE = `bdv - read-only viewer for beads issue databases
+
+Usage:
+  bdv [path]        view the beads for path (default: current directory)
+  bdv --port N      listen on N instead of finding a free port
+  bdv --no-open     do not open a browser
+  bdv --json        print the snapshot to stdout and exit
+  bdv --help        show this message
+
+Environment:
+  BEADS_DIR   path to a .beads directory, used when no path argument is given
+  BD_BIN      path to the bd binary (default: the first bd on PATH)
+`;
+
+function fail(message, hint) {
+  console.error(message);
+  if (hint) console.error(`Hint: ${hint}`);
+  process.exit(1);
+}
+
+async function main() {
+  let args;
+  try {
+    args = parseArgs(process.argv.slice(2));
+  } catch (err) {
+    fail(err.message, 'run bdv --help');
+  }
+
+  if (args.help) {
+    process.stdout.write(USAGE);
+    return;
+  }
+
+  let project;
+  try {
+    project = await resolveProject({ arg: args.path });
+  } catch (err) {
+    if (err.code === 'no_beads_directory') {
+      fail(`${err.message}\nSearched from: ${err.searchedFrom}`, err.hint);
+    }
+    if (err.cause && err.cause.code === 'ENOENT') {
+      fail('bd was not found on PATH.', 'install bd, or set BD_BIN to its full path');
+    }
+    fail(err.message);
+  }
+
+  const loadSnapshot = async () => {
+    const jsonl = await runBd(['export'], { dir: project.dir });
+    return buildSnapshot(jsonl, {
+      prefix: project.prefix,
+      path: project.path,
+      databasePath: project.databasePath,
+      dir: project.dir,
+    });
+  };
+
+  if (args.json) {
+    process.stdout.write(JSON.stringify(await loadSnapshot(), null, 2) + '\n');
+    return;
+  }
+
+  const port = args.port || (await findFreePort(4400));
+  const server = createServer(loadSnapshot);
+
+  server.on('error', (err) => {
+    if (err.code === 'EADDRINUSE') {
+      fail(`port ${port} is already in use`, 'omit --port to pick a free one automatically');
+    }
+    fail(`failed to listen: ${err.message}`);
+  });
+
+  server.listen(port, '127.0.0.1', () => {
+    const url = `http://127.0.0.1:${port}`;
+    console.log(`beads-viewer  ${project.prefix || '(no prefix)'}  ${project.path}`);
+    console.log(`listening on ${url}`);
+    if (args.open) {
+      const opener =
+        process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'start' : 'xdg-open';
+      spawn(opener, [url], { stdio: 'ignore', detached: true }).unref();
+    }
+  });
+}
+
+main().catch((err) => fail(err.stack || err.message));

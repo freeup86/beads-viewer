@@ -1,0 +1,8 @@
+{"id":"t-001","title":"Ready, no deps","status":"open","priority":1,"issue_type":"task","updated_at":"2026-07-01T00:00:00Z"}
+{"id":"t-002","title":"Blocked by open work","status":"open","priority":0,"issue_type":"bug","updated_at":"2026-07-02T00:00:00Z","dependencies":[{"issue_id":"t-002","depends_on_id":"t-001","type":"blocks"}]}
+{"id":"t-003","title":"Blocker already closed","status":"open","priority":2,"issue_type":"task","updated_at":"2026-07-03T00:00:00Z","dependencies":[{"issue_id":"t-003","depends_on_id":"t-005","type":"blocks"}]}
+{"id":"t-004","title":"Parent-child does not gate readiness","status":"open","priority":2,"issue_type":"task","updated_at":"2026-07-04T00:00:00Z","dependencies":[{"issue_id":"t-004","depends_on_id":"t-001","type":"parent-child"},{"issue_id":"t-004","depends_on_id":"t-001","type":"relates-to"}]}
+{"id":"t-005","title":"Closed work","status":"closed","priority":2,"issue_type":"chore","updated_at":"2026-06-01T00:00:00Z"}
+{"id":"t-006","title":"Deferred","status":"open","priority":1,"issue_type":"task","defer_until":"2026-12-01T00:00:00Z","updated_at":"2026-07-06T00:00:00Z"}
+{"id":"t-007","title":"In progress","status":"in_progress","priority":1,"issue_type":"task","updated_at":"2026-07-07T00:00:00Z"}
+{"id":"t-008","title":"Dangling blocker reference","status":"open","priority":3,"issue_type":"task","updated_at":"2026-07-08T00:00:00Z","dependencies":[{"issue_id":"t-008","depends_on_id":"t-999","type":"blocks"}]}

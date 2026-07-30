@@ -1,0 +1,14 @@
+node_modules/
+.DS_Store
+*.log
+
+# Beads / Dolt files (added by bd init)
+.dolt/
+*.db
+.beads-credential-key
+.beads/proxieddb/
+
+# bd exports carry actor/owner identity and regenerate on every export
+.beads/issues.jsonl
+.beads/interactions.jsonl
+.beads/events.jsonl

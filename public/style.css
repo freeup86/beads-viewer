@@ -1,0 +1,102 @@
+:root {
+  --bg: #14161a;
+  --panel: #1c2027;
+  --line: #2c323c;
+  --fg: #e6e8eb;
+  --muted: #8b939f;
+  --p0: #f2545b;
+  --p1: #f2994a;
+  --p2: #4a9df2;
+  --ok: #4caf7d;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 2;
+}
+h1 { font-size: 15px; margin: 0; font-weight: 600; }
+.spacer { flex: 1; }
+.muted { color: var(--muted); }
+button {
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 12px;
+  cursor: pointer;
+  font: inherit;
+}
+button:hover { border-color: var(--muted); }
+#banner {
+  padding: 10px 20px;
+  background: #3a2224;
+  border-bottom: 1px solid var(--p0);
+  white-space: pre-wrap;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+}
+main { padding: 20px; display: grid; gap: 28px; max-width: 1100px; }
+section h2 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin: 0 0 10px;
+}
+.card {
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line);
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin-bottom: 8px;
+  background: var(--panel);
+  cursor: pointer;
+}
+.card:hover { border-color: var(--muted); }
+.card.p0 { border-left-color: var(--p0); }
+.card.p1 { border-left-color: var(--p1); }
+.card.p2 { border-left-color: var(--p2); }
+.card .id { font-family: ui-monospace, monospace; color: var(--muted); margin-right: 8px; }
+.card .meta { color: var(--muted); font-size: 12px; margin-top: 4px; }
+.chip {
+  display: inline-block;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0 7px;
+  margin-right: 4px;
+  font-size: 11px;
+}
+#detail {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: min(560px, 92vw);
+  height: 100vh;
+  overflow: auto;
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+  padding: 20px;
+  z-index: 3;
+}
+#detail pre { white-space: pre-wrap; word-wrap: break-word; font-size: 12px; }
+#detail h2 { margin-top: 0; font-size: 16px; }
+#detail h3 {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin: 18px 0 4px;
+}
