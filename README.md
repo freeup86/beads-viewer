@@ -71,7 +71,7 @@ context that doesn't belong in an issue viewer.
 
 ## What it shows
 
-**Triage** (current): Ready, Blocked, Deferred, and Other open. Blocked rows name their blockers
+**Triage** (default): Ready, Blocked, Deferred, and Other open. Blocked rows name their blockers
 and those blockers' status, so the view says what to clear rather than only marking a row red.
 Clicking any card opens a panel with the full description, design, acceptance criteria, notes, and
 dependency chain.
@@ -80,7 +80,12 @@ Ready is computed as: status `open`, no `defer_until`, and every `blocks`-type d
 to a `closed` issue. An opt-in integration test asserts this reproduces `bd ready` exactly against
 a real database.
 
-Planned: archive search across all records, and a dependency graph.
+**Search**: full-text across every record including the closed archive, with facet chips for status,
+type, priority, owner and label.
+
+**Graph**: the connected subgraph laid out by component, largest first. Only nodes that actually
+have a dependency are drawn. Edge-type toggles, since `blocks` and `parent-child` answer different
+questions.
 
 ## Read-only, on purpose
 
@@ -122,8 +127,14 @@ yourself:
   `{error: <code>, message, hint}` to stdout; with `-C` it prints `{error: <prose sentence>}` to
   stderr with neither message nor hint. Both exit 1.
 
-`docs/superpowers/` holds the design spec and the implementation plan, including the reasoning
-behind these choices.
+One thing about the shape of the data, which changed this tool's design: on a mature database,
+dependency structure is overwhelmingly a record of *finished* work. On the 567-issue database used
+to build this, only 156 nodes had any edge at all, and 154 of those 156 were closed. Scoping a
+dependency graph to open work produced 8 nodes and 0 edges. If you are building a graph view, draw
+the connected subgraph rather than the open one, and let triage answer "what's next".
+
+`docs/superpowers/` holds the design spec and the implementation plans, including the reasoning
+behind these choices and the measurement that overturned the original graph design.
 
 ## License
 

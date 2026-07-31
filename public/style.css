@@ -133,3 +133,16 @@ table.results tr:hover td { background: var(--panel); }
 td.c-id { font-family: ui-monospace, monospace; color: var(--muted); white-space: nowrap; }
 td.c-meta { color: var(--muted); white-space: nowrap; font-size: 12px; text-align: right; }
 .status-closed { opacity: 0.55; }
+
+#graphwrap { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+#graphwrap svg { display: block; width: 100%; height: 68vh; }
+.gnode { cursor: pointer; }
+.gnode:hover circle { stroke: var(--fg); stroke-width: 2; }
+.glink { stroke-opacity: 0.5; }
+.glabel { font-size: 9px; fill: var(--muted); pointer-events: none; }
+.gcontrols { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 12px; }
+.gcontrols select {
+  background: var(--panel); color: var(--fg); border: 1px solid var(--line);
+  border-radius: 6px; padding: 5px 8px; font: inherit;
+}
+.legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; font-size: 11px; color: var(--muted); }

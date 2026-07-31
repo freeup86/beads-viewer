@@ -1,4 +1,5 @@
 import { searchIssues, facets } from '/lib/search.js';
+import { buildGraph, components, seedPositions, step, EDGE_TYPES } from '/lib/graph.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -6,6 +7,9 @@ let snapshot = null;
 let view = 'triage';
 const filters = {};
 let query = '';
+let graphTypes = [...EDGE_TYPES];
+let graphComponent = 0;
+let graphTimer = null;
 
 function daysSince(iso) {
   if (!iso) return null;
@@ -209,6 +213,124 @@ function renderSearch(main) {
   input.focus();
 }
 
+const EDGE_COLOR = {
+  blocks: '#f2545b',
+  'parent-child': '#4a9df2',
+  'discovered-from': '#f2994a',
+  'relates-to': '#8b939f',
+};
+const STATUS_COLOR = {
+  open: '#4a9df2', in_progress: '#eab308', blocked: '#f2545b',
+  deferred: '#8b939f', closed: '#4caf7d',
+};
+
+function stopGraph() {
+  if (graphTimer) { clearInterval(graphTimer); graphTimer = null; }
+}
+
+function renderGraph(main) {
+  const g = buildGraph(snapshot.issues, snapshot.edges, { types: graphTypes });
+  const comps = components(g.nodes, g.links);
+
+  const controls = document.createElement('div');
+  controls.className = 'gcontrols';
+  const typeButtons = EDGE_TYPES.map((t) =>
+    `<button class="facet${graphTypes.includes(t) ? ' on' : ''}" data-type="${t}">${t}</button>`
+  ).join('');
+  const options = comps.map((c, i) =>
+    `<option value="${i}"${i === graphComponent ? ' selected' : ''}>Component ${i + 1} — ${c.nodes.length} nodes</option>`
+  ).join('');
+  controls.innerHTML = `${typeButtons}
+    <select id="comp">${options || '<option>none</option>'}</select>
+    <span class="muted">${g.nodes.length} connected of ${snapshot.issues.length}, ${comps.length} components</span>`;
+  main.append(controls);
+
+  for (const b of controls.querySelectorAll('button[data-type]')) {
+    b.addEventListener('click', () => {
+      const t = b.dataset.type;
+      const at = graphTypes.indexOf(t);
+      if (at === -1) graphTypes.push(t); else graphTypes.splice(at, 1);
+      graphComponent = 0;
+      render();
+    });
+  }
+  controls.querySelector('#comp')?.addEventListener('change', (e) => {
+    graphComponent = Number(e.target.value);
+    render();
+  });
+
+  if (!comps.length) {
+    const p = document.createElement('p');
+    p.className = 'muted';
+    p.textContent = 'No dependencies of the selected types.';
+    main.append(p);
+    return;
+  }
+
+  const comp = comps[Math.min(graphComponent, comps.length - 1)];
+  const nodes = comp.nodes.map((n) => ({ ...n }));
+  const links = comp.links;
+  seedPositions(nodes, 40 + nodes.length * 9);
+
+  const wrap = document.createElement('div');
+  wrap.id = 'graphwrap';
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  wrap.append(svg);
+  main.append(wrap);
+
+  const legend = document.createElement('div');
+  legend.className = 'legend';
+  legend.innerHTML = EDGE_TYPES.map((t) =>
+    `<span><i style="display:inline-block;width:18px;height:2px;background:${EDGE_COLOR[t]};margin-right:5px;vertical-align:middle"></i>${t}</span>`
+  ).join('');
+  main.append(legend);
+
+  const draw = () => {
+    const pad = 30;
+    const xs = nodes.map((n) => n.x);
+    const ys = nodes.map((n) => n.y);
+    const minX = Math.min(...xs) - pad;
+    const maxX = Math.max(...xs) + pad;
+    const minY = Math.min(...ys) - pad;
+    const maxY = Math.max(...ys) + pad;
+    svg.setAttribute('viewBox', `${minX} ${minY} ${Math.max(maxX - minX, 1)} ${Math.max(maxY - minY, 1)}`);
+
+    const at = new Map(nodes.map((n) => [n.id, n]));
+    const parts = [];
+    for (const l of links) {
+      const a = at.get(l.source);
+      const b = at.get(l.target);
+      if (!a || !b) continue;
+      parts.push(`<line class="glink" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${EDGE_COLOR[l.type] || '#888'}" stroke-width="1.4" />`);
+    }
+    for (const n of nodes) {
+      const r = 4 + Math.min(n.degree, 8) * 1.2;
+      const color = STATUS_COLOR[n.issue?.status] || '#8b939f';
+      parts.push(`<g class="gnode" data-id="${n.id}">
+        <circle cx="${n.x}" cy="${n.y}" r="${r}" fill="${color}" fill-opacity="0.85" />
+        <text class="glabel" x="${n.x + r + 3}" y="${n.y + 3}">${n.id}</text>
+      </g>`);
+    }
+    svg.innerHTML = parts.join('');
+    for (const el of svg.querySelectorAll('.gnode')) {
+      el.addEventListener('click', () => {
+        const issue = snapshot.issues.find((i) => i.id === el.dataset.id);
+        if (issue) showDetail(issue);
+      });
+    }
+  };
+
+  stopGraph();
+  let ticks = 0;
+  graphTimer = setInterval(() => {
+    for (let i = 0; i < 3; i += 1) step(nodes, links, { alpha: ticks < 60 ? 0.35 : 0.12 });
+    ticks += 1;
+    draw();
+    if (ticks > 220) stopGraph();
+  }, 16);
+  draw();
+}
+
 function render() {
   const { meta } = snapshot;
   document.title = `beads · ${meta.prefix || 'unknown'}`;
@@ -227,10 +349,12 @@ function render() {
   }
 
   const main = $('#content');
+  stopGraph();
   main.innerHTML = '';
   chipsEl = null;
   resultsEl = null;
   if (view === 'search') renderSearch(main);
+  else if (view === 'graph') renderGraph(main);
   else renderTriage(main);
 }
 

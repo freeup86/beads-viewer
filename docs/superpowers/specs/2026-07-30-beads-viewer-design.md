@@ -68,6 +68,12 @@ Edge types other than `blocks` do not gate readiness.
 Reference database composition at time of writing: 565 records, of which 556 closed, 4 open,
 2 in progress, 3 deferred. 4 ready, 0 blocked.
 
+**Graph connectivity is sparse and mostly closed.** On the same database (at 567 records), only
+156 nodes have at least one edge; 411 are isolated. Of the 156 connected nodes, 154 are closed.
+There are 32 connected components, the largest holding 31 nodes and containing no open work.
+This is what forced the dependency graph redesign below. Expect the same shape in any mature
+beads database: dependency structure accumulates around work that is already finished.
+
 ## Architecture
 
 Plain Node, `node:http`, no runtime dependencies, no build step. This follows the structure of
@@ -147,11 +153,31 @@ and tested, because that is a property of today's data, not of the tool.
 
 ### Dependency graph
 
-Vendored d3-force over SVG. Opens scoped to open issues plus one hop of neighbors, because the
-full 565-node graph is unreadable and the scoped one is not. Per-edge-type toggles, since `blocks`
-and `parent-child` answer different questions. Node color by status, size by dependent count.
-Click opens the detail panel, double-click re-roots the graph on that node, and a control expands
-the scope by one more hop.
+**Revised 2026-07-30 after measurement. The original design is recorded below because the reason
+it was wrong is the useful part.**
+
+Originally: vendored d3-force, opening scoped to open issues plus one hop of neighbours, on the
+assumption that the full graph would be an unreadable hairball and the scoped one would not.
+
+Measurement against a real 567-issue database killed that. Only 156 nodes have any edge at all;
+the other 411 are isolated singletons. Of those 156, 154 are closed. Scoping to open issues plus
+one hop yields **8 nodes and 0 edges**, and a second hop converges at 10 nodes and 2 edges. The
+approved default would have rendered as a handful of unconnected dots.
+
+The premise was wrong in a specific way worth recording: dependency structure in a mature beads
+database is mostly a record of *completed* work. `parent-child` epics, `blocks` chains, and
+`discovered-from` trails all describe how finished work was organised. "What should I work on"
+is a triage question, and triage answers it better than any graph.
+
+Revised design: draw the connected subgraph, meaning every node with at least one edge, laid out
+as its connected components, largest first. Isolated singletons are dropped because they carry no
+graph information. Status is a colour, not a filter. Per-edge-type toggles remain, since `blocks`
+and `parent-child` answer different questions. Node size by dependent count. Click opens the
+detail panel.
+
+Layout is a hand-rolled force simulation in a pure module rather than vendored d3-force. At 156
+nodes and 144 edges, naive O(n²) repulsion is comfortable, it keeps a third-party blob and a
+second licence out of the repository, and unlike d3 it can be tested under `node --test`.
 
 ### Archive search
 
