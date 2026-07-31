@@ -124,3 +124,7 @@ yourself:
 
 `docs/superpowers/` holds the design spec and the implementation plan, including the reasoning
 behind these choices.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

@@ -2,6 +2,7 @@
   "name": "beads-viewer",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Read-only web viewer for beads issue databases, launchable from any project directory",
   "bin": { "bdv": "./bin/bdv" },
